@@ -1,0 +1,1 @@
+These pages are generated from `docs/` in [the repository](https://github.com/shibbirweb/on-air-record). Corrections are welcome as a pull request against the source file, since an edit made here would be overwritten by the next release.
