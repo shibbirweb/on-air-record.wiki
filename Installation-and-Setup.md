@@ -9,7 +9,7 @@ Nothing has to be installed on the listening devices.
 ## Contents
 
 - [What you need](#what-you-need)
-- [The quick way, on macOS and Linux](#the-quick-way-on-macos-and-linux)
+- [The quick way](#the-quick-way)
 - [Step 1: download](#step-1-download)
 - [Step 2: run it](#step-2-run-it)
 - [Step 3: open it](#step-3-open-it)
@@ -39,12 +39,20 @@ Nothing has to be installed on the listening devices.
 
 Nothing else. There is no database to install, no runtime, no web server. The whole thing is one file.
 
-## The quick way, on macOS and Linux
+## The quick way
 
-One command does all three steps below. Run it from whatever folder you want the installation to live in:
+One command does all three steps below. Run it from whatever folder you want the installation to live in.
+
+**macOS and Linux**, in a terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/shibbirweb/on-air-record/master/scripts/install.sh | sh
+```
+
+**Windows**, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/shibbirweb/on-air-record/master/scripts/install.ps1 | iex
 ```
 
 It works out which build your machine needs, downloads the latest release, checks it against the published
@@ -54,7 +62,7 @@ created right there:
 ```
 on-air-record/
   on-air-record     the program
-  start.sh          starts it again with your settings
+  start.sh          starts it again with your settings   (start.cmd on Windows)
   config            your settings
   data/             recordings and the database
 ```
@@ -62,28 +70,44 @@ on-air-record/
 Nothing is written anywhere else on the machine. To start it again later:
 
 ```sh
-./on-air-record/start.sh
+./on-air-record/start.sh          # macOS and Linux
+```
+
+```powershell
+.\on-air-record\start.cmd         # Windows, or just double click it in Explorer
 ```
 
 That reads `config`, so the port is only chosen once. Useful options:
 
-| Option | What it does |
-| --- | --- |
-| `--port 9000` | Use this port without asking |
-| `--reconfigure` | Ask for the port again |
-| `--update` | Fetch a newer release over the top |
-| `--no-start` | Install and configure, but do not start |
-| `--dir <path>` | Install somewhere other than the current folder |
+| macOS and Linux | Windows | What it does |
+| --- | --- | --- |
+| `--port 9000` | `-Port 9000` | Use this port without asking |
+| `--release v0.1.0` | `-Release v0.1.0` | Install that exact version instead of the newest |
+| `--reconfigure` | `-Reconfigure` | Ask for the port again |
+| `--update` | `-Update` | Fetch a newer release over the top |
+| `--no-start` | `-NoStart` | Install and configure, but do not start |
+| `--dir <path>` | `-Dir <path>` | Install somewhere other than the current folder |
 
-Pass them after `--`, like `curl -fsSL ... | sh -s -- --port 9000`.
+On macOS and Linux, pass them after `--`:
 
-On a Mac this also sidesteps the "unidentified developer" warning, because a file fetched with `curl` is
-not quarantined the way a browser download is.
+```sh
+curl -fsSL https://raw.githubusercontent.com/shibbirweb/on-air-record/master/scripts/install.sh | sh -s -- --port 9000
+```
+
+On Windows, `iex` cannot take parameters, so use the script block form:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/shibbirweb/on-air-record/master/scripts/install.ps1))) -Port 9000
+```
+
+This also sidesteps the "unidentified developer" warning on macOS and SmartScreen on Windows, because a
+file fetched with `curl` or `irm` is not quarantined the way a browser download is. Windows will still ask
+about the firewall the first time the service starts; say yes for private networks.
 
 It will refuse to run on ARM Linux, such as a Raspberry Pi, because there is no prebuilt binary for it.
 That needs [building from source](#building-from-source).
 
-The rest of this section is the same thing done by hand, and is what to follow on Windows.
+The rest of this section is the same thing done by hand.
 
 ## Step 1: download
 
@@ -571,9 +595,14 @@ Publishing starts [`.github/workflows/release.yml`](https://github.com/shibbirwe
    and `x86_64-pc-windows-msvc` on Windows.
 4. Packs each into a `.tar.gz`, or a `.zip` on Windows, with a `.sha256` alongside.
 5. Attaches all eight files to the release you just published.
+6. Installs what it just published, on macOS, Linux and Windows, using the installer scripts exactly as a
+   user would, and checks the service starts and reports the version the archive is named for.
 
 Expect ten to fifteen minutes, most of it compiling. The release exists and is visible the whole time; the
 files appear at the end. Your notes are left exactly as you wrote them.
+
+That last step runs after publishing, because there is nothing to install until the files exist. So if it
+fails, the release is already public and broken. Delete it and its tag, fix the problem, and cut it again.
 
 ### If the tag does not match the manifest
 
@@ -595,10 +624,11 @@ as downloadable artifacts without touching Releases. They are named for the mani
 commit, such as `on-air-record-v0.1.0-dev-4f5389a-x86_64-unknown-linux-gnu.tar.gz`, so a rehearsal can
 never be mistaken for a real release.
 
-Separately, [`.github/workflows/ci.yml`](https://github.com/shibbirweb/on-air-record/blob/master/.github/workflows/ci.yml) runs on every push: formatting,
-linting and the full test suite on macOS, Linux and Windows, the frontend checks, and a check that the
-four recorded versions still agree. That Windows job is the only thing standing behind the Windows build,
-since it cannot be produced or tested from a Mac.
+Separately, [`.github/workflows/ci.yml`](https://github.com/shibbirweb/on-air-record/blob/master/.github/workflows/ci.yml) runs on every push and pull request:
+formatting, linting and the full test suite on macOS, Linux and Windows, the frontend checks, a check that
+the four recorded versions still agree, and a run of the installers on all three platforms that starts the
+service they produce and confirms it answers. Those Windows jobs are the only thing standing behind the
+Windows build, since it cannot be produced or tested from a Mac.
 
 ## Setup problems
 
